@@ -42,8 +42,6 @@ def list_root():
         add_folder(label, action="season", season=season["number"])
     if data["other"]:
         add_folder("Weitere Folgen", action="other")
-    if data["related"]:
-        add_folder("Weitere Treffer", action="related")
     xbmcplugin.endOfDirectory(HANDLE)
 
 
@@ -81,10 +79,10 @@ def list_season(number):
     xbmcplugin.endOfDirectory(HANDLE)
 
 
-def list_mediathek(key):
-    for ep in load_structure()[key]:
+def list_other():
+    for ep in load_structure()["other"]:
         src = ep["sources"][0]
-        label = ep["title"] if key == "other" else "%s: %s" % (src["topic"], ep["title"])
+        label = ep["title"] if ep["is_shaun_topic"] else "%s: %s" % (src["topic"], ep["title"])
         add_entry(label, ep["title"], src.get("description") or "", sources=ep["sources"])
     xbmcplugin.endOfDirectory(HANDLE)
 
@@ -126,8 +124,8 @@ def router(paramstring):
         update_infocache()
     elif action == "season":
         list_season(int(params["season"]))
-    elif action in ("other", "related"):
-        list_mediathek(action)
+    elif action == "other":
+        list_other()
     elif action == "noop":
         pass
     else:
