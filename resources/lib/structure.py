@@ -85,20 +85,23 @@ def build(infocache_data, mediathek_data):
             episodes.append(dict(ep, available=bool(keys), sources=sources_of(keys), _keys=keys))
         seasons.append(dict(season, episodes=episodes))
 
-    # Rest: ähnliche Titel (Schreibvarianten) den noch fehlenden Folgen zuordnen
-    pending = [ep for s in seasons for ep in s["episodes"] if not ep["_keys"]]
+    # Rest: ähnliche Titel (Schreibvarianten) der passendsten Folge zuordnen, auch wenn diese
+    # schon Quellen hat (z. B. KiKA und WDR schreiben denselben Titel unterschiedlich)
+    all_eps = [ep for s in seasons for ep in s["episodes"]]
     for key in sorted(k for k in groups if k not in used):
         plain = norm(groups[key]["title"])
+        part = re.search(r"teil(\d)$", key)
         best, best_ratio = None, FUZZY_CUTOFF
-        for ep in pending:
-            if ep["_keys"]:
+        for ep in all_eps:
+            ep_part = re.search(r"teil(\d)$", norm(ep["title"], keep_part=True))
+            if (part and part.group(1)) != (ep_part and ep_part.group(1)):
                 continue
             ratio = difflib.SequenceMatcher(None, plain, norm(ep["title"])).ratio()
             if ratio >= best_ratio:
                 best, best_ratio = ep, ratio
         if best:
-            best["_keys"] = [key]
-            best["sources"] = sources_of([key])
+            best["_keys"].append(key)
+            best["sources"] = sources_of(best["_keys"])
             best["available"] = True
             used.add(key)
     for season in seasons:
