@@ -50,3 +50,31 @@ msgstr "Mittel"
 msgctxt "#30010"
 msgid "High"
 msgstr "Hoch"
+
+msgctxt "#30011"
+msgid "Season {0}"
+msgstr "Staffel {0}"
+
+msgctxt "#30012"
+msgid "More episodes"
+msgstr "Weitere Folgen"
+
+msgctxt "#30013"
+msgid "Clear cache (images and videos)"
+msgstr "Cache leeren (Bilder und Videos)"
+
+msgctxt "#30014"
+msgid "Cache cleared"
+msgstr "Cache geleert"
+
+msgctxt "#30015"
+msgid "Search"
+msgstr "Suche"
+
+msgctxt "#30016"
+msgid "Search episodes"
+msgstr "Folgen suchen"
+
+msgctxt "#30017"
+msgid "No results"
+msgstr "Keine Treffer"

@@ -15,4 +15,6 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - "Weitere Folgen" for videos that match no season episode.
 - Episode images, loaded in the background and cached locally.
 - Settings: video quality (default medium) and a button to reload the episode list (Infocache).
+- Search over episode titles (German and English) and the extra episodes.
+- Setting to clear the image and video caches.
 - English and German user interface.

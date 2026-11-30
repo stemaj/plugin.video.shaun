@@ -29,6 +29,16 @@
 						<close>true</close>
 					</control>
 				</setting>
+				<setting id="clearcache" type="action" label="30013">
+					<level>0</level>
+					<data>RunPlugin(plugin://plugin.video.shaun/?action=clear_cache)</data>
+					<constraints>
+						<allowempty>true</allowempty>
+					</constraints>
+					<control type="button" format="action">
+						<close>true</close>
+					</control>
+				</setting>
 			</group>
 		</category>
 	</section>

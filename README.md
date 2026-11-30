@@ -16,6 +16,7 @@ media libraries.
   Episodes without a video are shown in gray.
 - "Weitere Folgen" collects videos that match no season episode, for example specials.
 - Episode images, loaded in the background after the list is shown and cached locally.
+- Search by episode title.
 - Selectable video quality (low, medium, high), default is medium.
 - English and German user interface.
 
@@ -24,7 +25,7 @@ for the episode list, so the add-on reads the Wikipedia page and may stop workin
 
 ## Requirements
 
-Kodi 19 (Matrix) or newer.
+Kodi 20 (Nexus) or newer.
 
 ## Installation
 
@@ -40,6 +41,7 @@ For development, clone the repository into the Kodi `addons` folder and restart 
 | --- | --- | --- |
 | Playback | Video quality | Low, medium or high. Falls back to the next best quality if missing |
 | Cache | Infocache | Reloads the episode list from Wikipedia into the local cache |
+| Cache | Clear cache | Deletes the cached images and the list of available videos (reloaded on next start) |
 
 ## Caches
 

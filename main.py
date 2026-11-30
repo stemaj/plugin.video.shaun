@@ -1,3 +1,4 @@
+import os
 import sys
 import time
 from concurrent.futures import ThreadPoolExecutor
@@ -26,6 +27,10 @@ MEDIATHEK_TTL = 3600  # Sekunden, bis die Mediathek-Daten neu geladen werden
 missing_images = []
 
 
+def tr(string_id, *args):
+    return ADDON.getLocalizedString(string_id).format(*args)
+
+
 def build_url(**query):
     return "{}?{}".format(BASE_URL, urlencode(query))
 
@@ -43,12 +48,13 @@ def add_folder(label, **query):
 def list_root():
     data = load_structure()
     for season in data["seasons"]:
-        label = "Staffel %d" % season["number"]
+        label = tr(30011, season["number"])
         if season["name"]:
             label += ": " + season["name"]
         add_folder(label, action="season", season=season["number"])
     if data["other"]:
-        add_folder("Weitere Folgen", action="other")
+        add_folder(tr(30012), action="other")
+    add_folder(tr(30015), action="search")
     xbmcplugin.endOfDirectory(HANDLE, cacheToDisc=False)
 
 
@@ -58,12 +64,14 @@ def quality():
 
 def add_entry(label, title, plot="", episode=None, season=None, sources=()):
     item = xbmcgui.ListItem(label=label)
-    info = {"title": title, "plot": plot, "mediatype": "episode" if episode else "video"}
+    tag = item.getVideoInfoTag()
+    tag.setTitle(title)
+    tag.setPlot(plot)
+    tag.setMediaType("episode" if episode else "video")
     if episode:
-        info["episode"] = episode
+        tag.setEpisode(episode)
     if season:
-        info["season"] = season
-    item.setInfo("video", info)
+        tag.setSeason(season)
     page_urls = [src["url_website"] for src in sources if src.get("url_website")]
     image = next((IMAGES.get(u) for u in page_urls if IMAGES.get(u)), "")
     if image:
@@ -78,16 +86,26 @@ def add_entry(label, title, plot="", episode=None, season=None, sources=()):
     xbmcplugin.addDirectoryItem(HANDLE, url, item, isFolder=False)
 
 
+def add_season_episode(ep, number, prefix=""):
+    label = "%s%02d. %s" % (prefix, ep["kika_nr"], ep["title"])
+    if not ep["available"]:
+        label = "[COLOR gray]%s[/COLOR]" % label
+    add_entry(label, ep["title"], ep["plot"], ep["kika_nr"], number, ep["sources"])
+
+
+def add_other_episode(ep):
+    src = ep["sources"][0]
+    label = ep["title"] if ep["is_shaun_topic"] else "%s: %s" % (src["topic"], ep["title"])
+    add_entry(label, ep["title"], src.get("description") or "", sources=ep["sources"])
+
+
 def list_season(number):
     data = load_structure()
     for season in data["seasons"]:
         if season["number"] != number:
             continue
         for ep in season["episodes"]:
-            label = "%02d. %s" % (ep["kika_nr"], ep["title"])
-            if not ep["available"]:
-                label = "[COLOR gray]%s[/COLOR]" % label
-            add_entry(label, ep["title"], ep["plot"], ep["kika_nr"], number, ep["sources"])
+            add_season_episode(ep, number)
     xbmcplugin.setContent(HANDLE, "episodes")
     xbmcplugin.endOfDirectory(HANDLE, cacheToDisc=False)
     load_images()
@@ -95,11 +113,45 @@ def list_season(number):
 
 def list_other():
     for ep in load_structure()["other"]:
-        src = ep["sources"][0]
-        label = ep["title"] if ep["is_shaun_topic"] else "%s: %s" % (src["topic"], ep["title"])
-        add_entry(label, ep["title"], src.get("description") or "", sources=ep["sources"])
+        add_other_episode(ep)
     xbmcplugin.endOfDirectory(HANDLE, cacheToDisc=False)
     load_images()
+
+
+def search(query):
+    if not query:
+        query = xbmcgui.Dialog().input(tr(30016))
+        # Ergebnisliste als eigene URL öffnen, damit sie sich später aktualisieren lässt
+        xbmcplugin.endOfDirectory(HANDLE, succeeded=False)
+        if query:
+            xbmc.executebuiltin("Container.Update(%s)" % build_url(action="search", q=query))
+        return
+    needle = query.lower()
+    data = load_structure()
+    found = 0
+    for season in data["seasons"]:
+        for ep in season["episodes"]:
+            if needle in ep["title"].lower() or needle in ep.get("title_en", "").lower():
+                add_season_episode(ep, season["number"], prefix="S%d: " % season["number"])
+                found += 1
+    for ep in data["other"]:
+        if needle in ep["title"].lower():
+            add_other_episode(ep)
+            found += 1
+    if not found:
+        xbmcgui.Dialog().notification(tr(30015), tr(30017), xbmcgui.NOTIFICATION_INFO)
+    xbmcplugin.setContent(HANDLE, "episodes")
+    xbmcplugin.endOfDirectory(HANDLE, cacheToDisc=False)
+    load_images()
+
+
+def clear_cache():
+    IMAGES.clear()
+    try:
+        os.remove(os.path.join(PROFILE, mediathek.CACHE_FILE))
+    except OSError:
+        pass
+    xbmcgui.Dialog().notification(tr(30013), tr(30014), xbmcgui.NOTIFICATION_INFO)
 
 
 def load_images():
@@ -183,6 +235,10 @@ def router(paramstring):
         list_season(int(params["season"]))
     elif action == "other":
         list_other()
+    elif action == "search":
+        search(params.get("q", ""))
+    elif action == "clear_cache":
+        clear_cache()
     elif action == "noop":
         pass
     else:
