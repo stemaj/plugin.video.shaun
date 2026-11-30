@@ -1,4 +1,5 @@
 import sys
+import time
 from concurrent.futures import ThreadPoolExecutor
 from urllib.parse import urlencode, parse_qsl
 
@@ -21,6 +22,7 @@ BASE_URL = sys.argv[0]
 PROFILE = xbmcvfs.translatePath(ADDON.getAddonInfo("profile"))
 IMAGES = imagecache.ImageCache(PROFILE)
 MAX_WORKERS = 4
+MEDIATHEK_TTL = 3600  # Sekunden, bis die Mediathek-Daten neu geladen werden
 missing_images = []
 
 
@@ -47,7 +49,7 @@ def list_root():
         add_folder(label, action="season", season=season["number"])
     if data["other"]:
         add_folder("Weitere Folgen", action="other")
-    xbmcplugin.endOfDirectory(HANDLE)
+    xbmcplugin.endOfDirectory(HANDLE, cacheToDisc=False)
 
 
 def quality():
@@ -141,13 +143,35 @@ def update_infocache():
 
 
 def refresh_mediathek():
-    # Beim Start aktualisieren; bei Fehlern bleibt der alte Cache bestehen
+    # Bei Fehlern bleibt der alte Cache bestehen
     try:
         episodes = mediathek.fetch()
         mediathek.save(PROFILE, episodes)
         xbmc.log("plugin.video.shaun: %d Mediathek-Folgen gecached" % len(episodes), xbmc.LOGINFO)
     except Exception as exc:
         xbmc.log("plugin.video.shaun: mediathek refresh failed: %r" % exc, xbmc.LOGERROR)
+
+
+def refresh_infocache():
+    try:
+        infocache.save(PROFILE, infocache.fetch())
+    except Exception as exc:
+        xbmc.log("plugin.video.shaun: infocache failed: %r" % exc, xbmc.LOGERROR)
+
+
+def start():
+    """Zeigt die Staffeln sofort aus dem Cache und aktualisiert veraltete Daten danach.
+
+    Nur beim allerersten Start (leerer Cache) wird vor der Anzeige geladen.
+    """
+    cached = mediathek.load(PROFILE)
+    if cached is None:
+        refresh_mediathek()
+    if infocache.load(PROFILE) is None:
+        refresh_infocache()
+    list_root()
+    if cached is not None and time.time() - cached.get("updated", 0) > MEDIATHEK_TTL:
+        refresh_mediathek()
 
 
 def router(paramstring):
@@ -162,13 +186,7 @@ def router(paramstring):
     elif action == "noop":
         pass
     else:
-        refresh_mediathek()
-        if infocache.load(PROFILE) is None:
-            try:
-                infocache.save(PROFILE, infocache.fetch())
-            except Exception as exc:
-                xbmc.log("plugin.video.shaun: infocache failed: %r" % exc, xbmc.LOGERROR)
-        list_root()
+        start()
 
 
 if __name__ == "__main__":
