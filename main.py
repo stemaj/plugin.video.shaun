@@ -1,4 +1,5 @@
 import sys
+from concurrent.futures import ThreadPoolExecutor
 from urllib.parse import urlencode, parse_qsl
 
 import xbmc
@@ -9,6 +10,7 @@ import xbmcvfs
 
 ADDON = xbmcaddon.Addon()
 sys.path.insert(0, xbmcvfs.translatePath(ADDON.getAddonInfo("path") + "/resources/lib"))
+import imagecache  # noqa: E402
 import infocache  # noqa: E402
 import mediathek  # noqa: E402
 import structure  # noqa: E402
@@ -17,6 +19,9 @@ HANDLE = int(sys.argv[1])
 BASE_URL = sys.argv[0]
 
 PROFILE = xbmcvfs.translatePath(ADDON.getAddonInfo("profile"))
+IMAGES = imagecache.ImageCache(PROFILE)
+MAX_WORKERS = 4
+missing_images = []
 
 
 def build_url(**query):
@@ -57,6 +62,12 @@ def add_entry(label, title, plot="", episode=None, season=None, sources=()):
     if season:
         info["season"] = season
     item.setInfo("video", info)
+    page_urls = [src["url_website"] for src in sources if src.get("url_website")]
+    image = next((IMAGES.get(u) for u in page_urls if IMAGES.get(u)), "")
+    if image:
+        item.setArt({"thumb": image, "poster": image, "landscape": image})
+    else:
+        missing_images.extend(u for u in page_urls if u not in IMAGES)
     url = structure.pick_url(sources, quality())
     if url:
         item.setProperty("IsPlayable", "true")
@@ -76,7 +87,8 @@ def list_season(number):
                 label = "[COLOR gray]%s[/COLOR]" % label
             add_entry(label, ep["title"], ep["plot"], ep["kika_nr"], number, ep["sources"])
     xbmcplugin.setContent(HANDLE, "episodes")
-    xbmcplugin.endOfDirectory(HANDLE)
+    xbmcplugin.endOfDirectory(HANDLE, cacheToDisc=False)
+    load_images()
 
 
 def list_other():
@@ -84,7 +96,28 @@ def list_other():
         src = ep["sources"][0]
         label = ep["title"] if ep["is_shaun_topic"] else "%s: %s" % (src["topic"], ep["title"])
         add_entry(label, ep["title"], src.get("description") or "", sources=ep["sources"])
-    xbmcplugin.endOfDirectory(HANDLE)
+    xbmcplugin.endOfDirectory(HANDLE, cacheToDisc=False)
+    load_images()
+
+
+def load_images():
+    """Lädt fehlende Folgenbilder nach der Anzeige und aktualisiert die Liste, falls noch offen."""
+    pages = list(dict.fromkeys(missing_images))
+    if not pages:
+        return
+    monitor = xbmc.Monitor()
+    new = 0
+    with ThreadPoolExecutor(max_workers=MAX_WORKERS) as pool:
+        for page_url, image in pool.map(imagecache.fetch_image, pages):
+            if image is not None:
+                IMAGES.put(page_url, image)
+                new += 1
+            if monitor.abortRequested():
+                break
+    if new:
+        IMAGES.save()
+        if xbmc.getInfoLabel("Container.FolderPath") == BASE_URL + sys.argv[2]:
+            xbmc.executebuiltin("Container.Refresh")
 
 
 def update_infocache():
