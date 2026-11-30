@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<addon id="plugin.video.shaun" name="Shaun" version="0.0.1" provider-name="steffen">
+<addon id="plugin.video.shaun" name="Shaun das Schaf" version="1.0.0" provider-name="stemaj">
 	<requires>
 		<import addon="xbmc.python" version="3.0.0"/>
 	</requires>
@@ -7,9 +7,15 @@
 		<provides>video</provides>
 	</extension>
 	<extension point="xbmc.addon.metadata">
-		<summary lang="de_DE">Shaun</summary>
-		<description lang="de_DE">Einfaches Video-Addon mit Staffelstruktur.</description>
+		<summary lang="de_DE">Shaun das Schaf - Folgen aus den Mediatheken</summary>
+		<description lang="de_DE">Zeigt die Folgen von Shaun das Schaf nach Staffeln (deutsche KiKA-Zählung) und spielt die frei verfügbaren Videos aus den Mediatheken ab. Folgeninfos stammen von Wikipedia, die Videos über MediathekViewWeb.</description>
+		<summary lang="en_GB">Shaun the Sheep - episodes from the media libraries</summary>
+		<description lang="en_GB">Lists the episodes of Shaun the Sheep by season (German KiKA numbering) and plays the freely available videos from the German media libraries. Episode info comes from Wikipedia, the videos via MediathekViewWeb.</description>
+		<disclaimer lang="de_DE">Inoffizielles Addon, nicht mit Aardman, KiKA, WDR, ARD oder SRF verbunden. Alle Videos, Bilder und Texte gehören den jeweiligen Rechteinhabern und werden nur verlinkt, nicht gespeichert oder weiterverbreitet. Icon und Fanart stammen von TVmaze. Die Lizenz dieses Addons gilt nur für den Quellcode.</disclaimer>
+		<disclaimer lang="en_GB">Unofficial add-on, not affiliated with Aardman, KiKA, WDR, ARD or SRF. All videos, images and texts belong to their respective owners and are only linked, not stored or redistributed. Icon and fanart come from TVmaze. This add-on's licence covers the source code only.</disclaimer>
 		<platform>all</platform>
+		<license>MIT</license>
+		<email>steffen.majaura@gmail.com</email>
 		<assets>
 			<icon>resources/icon.png</icon>
 			<fanart>resources/fanart.jpg</fanart>
