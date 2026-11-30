@@ -10,6 +10,7 @@ import xbmcvfs
 ADDON = xbmcaddon.Addon()
 sys.path.insert(0, xbmcvfs.translatePath(ADDON.getAddonInfo("path") + "/resources/lib"))
 import infocache  # noqa: E402
+import mediathek  # noqa: E402
 
 HANDLE = int(sys.argv[1])
 BASE_URL = sys.argv[0]
@@ -73,6 +74,16 @@ def update_infocache():
                         xbmcgui.NOTIFICATION_INFO)
 
 
+def refresh_mediathek():
+    # Beim Start aktualisieren; bei Fehlern bleibt der alte Cache bestehen
+    try:
+        episodes = mediathek.fetch()
+        mediathek.save(xbmcvfs.translatePath(ADDON.getAddonInfo("profile")), episodes)
+        xbmc.log("plugin.video.shaun: %d Mediathek-Folgen gecached" % len(episodes), xbmc.LOGINFO)
+    except Exception as exc:
+        xbmc.log("plugin.video.shaun: mediathek refresh failed: %r" % exc, xbmc.LOGERROR)
+
+
 def router(paramstring):
     params = dict(parse_qsl(paramstring))
     if params.get("action") == "infocache":
@@ -80,6 +91,7 @@ def router(paramstring):
     elif params.get("action") == "season" and params.get("season") in SEASONS:
         list_episodes(params["season"])
     else:
+        refresh_mediathek()
         list_seasons()
 
 
