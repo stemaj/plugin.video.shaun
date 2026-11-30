@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8" standalone="yes"?>
+<settings version="1">
+	<section id="plugin.video.shaun">
+		<category id="general" label="30000">
+			<group id="cache" label="30001">
+				<setting id="infocache" type="action" label="30002">
+					<level>0</level>
+					<data>RunPlugin(plugin://plugin.video.shaun/?action=infocache)</data>
+					<constraints>
+						<allowempty>true</allowempty>
+					</constraints>
+					<control type="button" format="action">
+						<close>true</close>
+					</control>
+				</setting>
+			</group>
+		</category>
+	</section>
+</settings>

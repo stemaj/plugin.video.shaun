@@ -1,0 +1,32 @@
+# Kodi Media Center language file
+# Addon Name: Shaun
+# Addon id: plugin.video.shaun
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language: en_GB\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+msgctxt "#30000"
+msgid "General"
+msgstr ""
+
+msgctxt "#30001"
+msgid "Cache"
+msgstr ""
+
+msgctxt "#30002"
+msgid "Infocache"
+msgstr ""
+
+msgctxt "#30003"
+msgid "Loading episode info from Wikipedia..."
+msgstr ""
+
+msgctxt "#30004"
+msgid "Infocache updated: {0} seasons, {1} episodes"
+msgstr ""
+
+msgctxt "#30005"
+msgid "Infocache update failed: {0}"
+msgstr ""
