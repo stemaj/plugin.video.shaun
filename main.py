@@ -11,46 +11,73 @@ ADDON = xbmcaddon.Addon()
 sys.path.insert(0, xbmcvfs.translatePath(ADDON.getAddonInfo("path") + "/resources/lib"))
 import infocache  # noqa: E402
 import mediathek  # noqa: E402
+import structure  # noqa: E402
 
 HANDLE = int(sys.argv[1])
 BASE_URL = sys.argv[0]
 
-V1 = "https://samplelib.com/lib/preview/mp4/sample-5s.mp4"
-V2 = "https://download.blender.org/durian/trailer/sintel_trailer-480p.mp4"
-V3 = "https://test-videos.co.uk/vids/bigbuckbunny/mp4/h264/360/Big_Buck_Bunny_360_10s_1MB.mp4"
-
-SEASONS = {
-    "1": {
-        "title": "Staffel 1",
-        "episodes": [("Folge 1", V1), ("Folge 2", V2), ("Folge 3", V3)],
-    },
-    "2": {
-        "title": "Staffel 2",
-        "episodes": [("Folge 1", V3), ("Folge 2", V1), ("Folge 3", V2)],
-    },
-}
+PROFILE = xbmcvfs.translatePath(ADDON.getAddonInfo("profile"))
 
 
 def build_url(**query):
     return "{}?{}".format(BASE_URL, urlencode(query))
 
 
-def list_seasons():
-    for key, season in SEASONS.items():
-        item = xbmcgui.ListItem(label=season["title"])
-        xbmcplugin.addDirectoryItem(
-            HANDLE, build_url(action="season", season=key), item, isFolder=True
-        )
+def load_structure():
+    return structure.build(infocache.load(PROFILE), mediathek.load(PROFILE))
+
+
+def add_folder(label, **query):
+    xbmcplugin.addDirectoryItem(
+        HANDLE, build_url(**query), xbmcgui.ListItem(label=label), isFolder=True
+    )
+
+
+def list_root():
+    data = load_structure()
+    for season in data["seasons"]:
+        label = "Staffel %d" % season["number"]
+        if season["name"]:
+            label += ": " + season["name"]
+        add_folder(label, action="season", season=season["number"])
+    if data["other"]:
+        add_folder("Weitere Folgen", action="other")
+    if data["related"]:
+        add_folder("Weitere Treffer", action="related")
     xbmcplugin.endOfDirectory(HANDLE)
 
 
-def list_episodes(season_key):
-    season = SEASONS[season_key]
-    for title, url in season["episodes"]:
-        item = xbmcgui.ListItem(label=title)
-        item.setProperty("IsPlayable", "true")
-        item.setInfo("video", {"title": title, "mediatype": "video"})
-        xbmcplugin.addDirectoryItem(HANDLE, url, item, isFolder=False)
+def add_entry(label, title, plot="", episode=None, season=None, aired=""):
+    item = xbmcgui.ListItem(label=label)
+    info = {"title": title, "plot": plot, "mediatype": "episode" if episode else "video"}
+    if episode:
+        info["episode"] = episode
+    if season:
+        info["season"] = season
+    item.setInfo("video", info)
+    # Noch keine Videolinks: Eintrag ist weder Ordner noch abspielbar
+    xbmcplugin.addDirectoryItem(HANDLE, build_url(action="noop"), item, isFolder=False)
+
+
+def list_season(number):
+    data = load_structure()
+    for season in data["seasons"]:
+        if season["number"] != number:
+            continue
+        for ep in season["episodes"]:
+            label = "%02d. %s" % (ep["kika_nr"], ep["title"])
+            if not ep["available"]:
+                label = "[COLOR gray]%s[/COLOR]" % label
+            add_entry(label, ep["title"], ep["plot"], ep["kika_nr"], number)
+    xbmcplugin.setContent(HANDLE, "episodes")
+    xbmcplugin.endOfDirectory(HANDLE)
+
+
+def list_mediathek(key):
+    for ep in load_structure()[key]:
+        src = ep["sources"][0]
+        label = ep["title"] if key == "other" else "%s: %s" % (src["topic"], ep["title"])
+        add_entry(label, ep["title"], src.get("description") or "")
     xbmcplugin.endOfDirectory(HANDLE)
 
 
@@ -60,7 +87,7 @@ def update_infocache():
     progress.create("Infocache", ADDON.getLocalizedString(30003))
     try:
         seasons = infocache.fetch()
-        infocache.save(xbmcvfs.translatePath(ADDON.getAddonInfo("profile")), seasons)
+        infocache.save(PROFILE, seasons)
     except Exception as exc:
         xbmc.log("plugin.video.shaun: infocache failed: %r" % exc, xbmc.LOGERROR)
         progress.close()
@@ -78,7 +105,7 @@ def refresh_mediathek():
     # Beim Start aktualisieren; bei Fehlern bleibt der alte Cache bestehen
     try:
         episodes = mediathek.fetch()
-        mediathek.save(xbmcvfs.translatePath(ADDON.getAddonInfo("profile")), episodes)
+        mediathek.save(PROFILE, episodes)
         xbmc.log("plugin.video.shaun: %d Mediathek-Folgen gecached" % len(episodes), xbmc.LOGINFO)
     except Exception as exc:
         xbmc.log("plugin.video.shaun: mediathek refresh failed: %r" % exc, xbmc.LOGERROR)
@@ -86,13 +113,23 @@ def refresh_mediathek():
 
 def router(paramstring):
     params = dict(parse_qsl(paramstring))
-    if params.get("action") == "infocache":
+    action = params.get("action")
+    if action == "infocache":
         update_infocache()
-    elif params.get("action") == "season" and params.get("season") in SEASONS:
-        list_episodes(params["season"])
+    elif action == "season":
+        list_season(int(params["season"]))
+    elif action in ("other", "related"):
+        list_mediathek(action)
+    elif action == "noop":
+        pass
     else:
         refresh_mediathek()
-        list_seasons()
+        if infocache.load(PROFILE) is None:
+            try:
+                infocache.save(PROFILE, infocache.fetch())
+            except Exception as exc:
+                xbmc.log("plugin.video.shaun: infocache failed: %r" % exc, xbmc.LOGERROR)
+        list_root()
 
 
 if __name__ == "__main__":

@@ -15,7 +15,7 @@ FIELDS = ("channel", "topic", "title", "description", "timestamp", "duration", "
 
 def _query(offset):
     body = {
-        "queries": [{"fields": ["topic"], "query": "shaun das schaf"}],
+        "queries": [{"fields": ["title", "topic"], "query": "shaun schaf"}],
         "sortBy": "timestamp",
         "sortOrder": "desc",
         "future": False,
@@ -54,21 +54,23 @@ def fetch():
         offset += len(results)
         if not results or offset >= result["queryInfo"]["totalResults"]:
             break
-    entries = [e for e in entries if _is_shaun(e)]
 
     # Dieselbe Folge liegt oft bei KiKA, WDR und ARD: zu einer Folge zusammenfassen
     groups = {}
     for e in entries:
-        groups.setdefault(_norm(e["title"]), []).append(e)
+        # Fremdtreffer (anderes Topic) nicht mit echten Shaun-Folgen vermischen
+        key = (_is_shaun(e), "" if _is_shaun(e) else e["topic"], _norm(e["title"]))
+        groups.setdefault(key, []).append(e)
 
     def prio(e):
         c = e["channel"]
         return CHANNEL_PRIORITY.index(c) if c in CHANNEL_PRIORITY else len(CHANNEL_PRIORITY)
 
     episodes = []
-    for sources in groups.values():
+    for (is_shaun, _, _), sources in groups.items():
         sources.sort(key=prio)
-        episodes.append({"title": sources[0]["title"], "sources": sources})
+        episodes.append({"title": sources[0]["title"], "is_shaun_topic": is_shaun,
+                         "sources": sources})
     episodes.sort(key=lambda ep: ep["sources"][0]["timestamp"] or 0, reverse=True)
     return episodes
 
