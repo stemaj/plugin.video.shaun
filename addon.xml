@@ -10,5 +10,9 @@
 		<summary lang="de_DE">Shaun</summary>
 		<description lang="de_DE">Einfaches Video-Addon mit Staffelstruktur.</description>
 		<platform>all</platform>
+		<assets>
+			<icon>resources/icon.png</icon>
+			<fanart>resources/fanart.jpg</fanart>
+		</assets>
 	</extension>
 </addon>
