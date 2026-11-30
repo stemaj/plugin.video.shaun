@@ -47,7 +47,11 @@ def list_root():
     xbmcplugin.endOfDirectory(HANDLE)
 
 
-def add_entry(label, title, plot="", episode=None, season=None, aired=""):
+def quality():
+    return ("low", "medium", "hd")[min(max(ADDON.getSettingInt("quality"), 0), 2)]
+
+
+def add_entry(label, title, plot="", episode=None, season=None, sources=()):
     item = xbmcgui.ListItem(label=label)
     info = {"title": title, "plot": plot, "mediatype": "episode" if episode else "video"}
     if episode:
@@ -55,8 +59,12 @@ def add_entry(label, title, plot="", episode=None, season=None, aired=""):
     if season:
         info["season"] = season
     item.setInfo("video", info)
-    # Noch keine Videolinks: Eintrag ist weder Ordner noch abspielbar
-    xbmcplugin.addDirectoryItem(HANDLE, build_url(action="noop"), item, isFolder=False)
+    url = structure.pick_url(sources, quality())
+    if url:
+        item.setProperty("IsPlayable", "true")
+    else:
+        url = build_url(action="noop")
+    xbmcplugin.addDirectoryItem(HANDLE, url, item, isFolder=False)
 
 
 def list_season(number):
@@ -68,7 +76,7 @@ def list_season(number):
             label = "%02d. %s" % (ep["kika_nr"], ep["title"])
             if not ep["available"]:
                 label = "[COLOR gray]%s[/COLOR]" % label
-            add_entry(label, ep["title"], ep["plot"], ep["kika_nr"], number)
+            add_entry(label, ep["title"], ep["plot"], ep["kika_nr"], number, ep["sources"])
     xbmcplugin.setContent(HANDLE, "episodes")
     xbmcplugin.endOfDirectory(HANDLE)
 
@@ -77,7 +85,7 @@ def list_mediathek(key):
     for ep in load_structure()[key]:
         src = ep["sources"][0]
         label = ep["title"] if key == "other" else "%s: %s" % (src["topic"], ep["title"])
-        add_entry(label, ep["title"], src.get("description") or "")
+        add_entry(label, ep["title"], src.get("description") or "", sources=ep["sources"])
     xbmcplugin.endOfDirectory(HANDLE)
 
 

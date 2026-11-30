@@ -30,3 +30,23 @@ msgstr "Infocache aktualisiert: {0} Staffeln, {1} Folgen"
 msgctxt "#30005"
 msgid "Infocache update failed: {0}"
 msgstr "Infocache-Aktualisierung fehlgeschlagen: {0}"
+
+msgctxt "#30006"
+msgid "Playback"
+msgstr "Wiedergabe"
+
+msgctxt "#30007"
+msgid "Video quality"
+msgstr "Videoqualität"
+
+msgctxt "#30008"
+msgid "Low"
+msgstr "Niedrig"
+
+msgctxt "#30009"
+msgid "Medium"
+msgstr "Mittel"
+
+msgctxt "#30010"
+msgid "High"
+msgstr "Hoch"

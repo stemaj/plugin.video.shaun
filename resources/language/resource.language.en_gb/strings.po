@@ -30,3 +30,23 @@ msgstr ""
 msgctxt "#30005"
 msgid "Infocache update failed: {0}"
 msgstr ""
+
+msgctxt "#30006"
+msgid "Playback"
+msgstr ""
+
+msgctxt "#30007"
+msgid "Video quality"
+msgstr ""
+
+msgctxt "#30008"
+msgid "Low"
+msgstr ""
+
+msgctxt "#30009"
+msgid "Medium"
+msgstr ""
+
+msgctxt "#30010"
+msgid "High"
+msgstr ""
